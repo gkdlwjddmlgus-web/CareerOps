@@ -101,6 +101,7 @@ void main() {
     }
     final rows = {for (final row in await db.select(db.tasks).get()) row.title: row};
     await db.completeTask(rows['done']!, true);
+    await db.customStatement('UPDATE tasks SET completed_at = ? WHERE id = ?', ['2026-11-29T09:00:00.000Z', rows['done']!.id]);
     await db.moveTask(rows['moved']!, '2026-11-30');
     await db.deleteTask(rows['deleted']!.id);
     await db.saveTask(title: 'manual', category: 'GENERAL', date: '2026-11-29', priority: 1);

@@ -44,15 +44,19 @@ class _DailyPlanScreenState extends ConsumerState<DailyPlanScreen> {
     setState(() { busy = true; message = null; });
     try {
       final count = await ref.read(dailyPlanRepositoryProvider).importConfirmed(reviewed);
-      if (mounted) setState(() {
-        message = '$count개 할 일을 추가했습니다. 기존 항목은 유지했습니다.';
-        preview = null;
-      });
+      if (mounted) {
+        setState(() {
+          message = '$count개 할 일을 추가했습니다. 기존 항목은 유지했습니다.';
+          preview = null;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() {
-        preview = null;
-        message = '저장하지 못했습니다. 다시 미리보기 해 주세요.';
-      });
+      if (mounted) {
+        setState(() {
+          preview = null;
+          message = '저장하지 못했습니다. 다시 미리보기 해 주세요.';
+        });
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }

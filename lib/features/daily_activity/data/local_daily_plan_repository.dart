@@ -117,9 +117,11 @@ class LocalDailyPlanRepository implements DailyPlanRepository {
       final external = link.read<String>('external_id');
       final original = link.read<String>('plan_date');
       if (id == null) {
-        if (original == date) items.add(DailyResultItem(
-          externalId: external, originalPlanDate: original, status: 'DELETED',
-        ));
+        if (original == date) {
+          items.add(DailyResultItem(
+            externalId: external, originalPlanDate: original, status: 'DELETED',
+          ));
+        }
         continue;
       }
       linkedIds.add(id);

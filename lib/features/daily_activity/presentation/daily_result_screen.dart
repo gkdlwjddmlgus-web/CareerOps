@@ -72,9 +72,11 @@ class _DailyResultScreenState extends ConsumerState<DailyResultScreen> {
                 firstDate: DateTime(2000),
                 lastDate: DateTime(2100, 12, 31),
               );
-              if (picked != null && mounted) setState(() {
-                date = dateKey(picked); result = null; message = null;
-              });
+              if (picked != null && mounted) {
+                setState(() {
+                  date = dateKey(picked); result = null; message = null;
+                });
+              }
             },
             child: Text('기준일 (한국 시간): $date'),
           ),

@@ -145,7 +145,11 @@ class BackupService {
           }
         }
         if (entry.key == 'daily_plan_links' &&
-            (!RegExp(r'^[A-Za-z0-9_-]{1,80}
+            (!RegExp(r'^[A-Za-z0-9_-]{1,80}$').hasMatch(row['externalId'] as String) ||
+                row['taskId'] == 0)) {
+          throw const FormatException('계획 연결 식별자 오류');
+        }
+        if (entry.key == 'tasks' &&
             (!['STUDY', 'JOB', 'GENERAL'].contains(row['category']) ||
                 (row['priority'] as int) > 2)) {
           throw const FormatException('할 일 유형/우선순위 오류');
@@ -216,93 +220,6 @@ class BackupService {
                 'INSERT INTO daily_plan_links (external_id, task_id, plan_date) VALUES (?, ?, ?)',
                 [row['externalId'], row['taskId'], row['planDate']],
               );
-          }
-        }
-      }
-      final broken = await db.customSelect('PRAGMA foreign_key_check').get();
-      if (broken.isNotEmpty) throw const FormatException('데이터 참조가 손상되었습니다.');
-      for (final table in ['study_sessions', 'active_timers']) {
-        final mismatch = await db
-            .customSelect(
-              'SELECT t.id FROM $table t JOIN study_units u ON u.id=t.unit_id WHERE u.subject_id<>t.subject_id LIMIT 1',
-            )
-            .get();
-        if (mismatch.isNotEmpty) {
-          throw const FormatException('과목과 단원이 일치하지 않습니다.');
-        }
-      }
-    });
-  }
-}
-).hasMatch(row['externalId'] as String) || row['taskId'] == 0)) {
-          throw const FormatException('계획 연결 식별자 오류');
-        }
-        if (entry.key == 'tasks' &&
-            (!['STUDY', 'JOB', 'GENERAL'].contains(row['category']) ||
-                (row['priority'] as int) > 2)) {
-          throw const FormatException('할 일 유형/우선순위 오류');
-        }
-        if (row.containsKey('isCompleted') &&
-            row['isCompleted'] != (row['completedAt'] != null)) {
-          throw const FormatException('완료 시각 오류');
-        }
-        if (entry.key == 'study_sessions' &&
-            (!['TIMER', 'MANUAL'].contains(row['source']) ||
-                DateTime.parse(row['endedAt'])
-                    .isBefore(DateTime.parse(row['startedAt'])) ||
-                row['durationSeconds'] >
-                    DateTime.parse(row['endedAt'])
-                        .difference(DateTime.parse(row['startedAt']))
-                        .inSeconds)) {
-          throw const FormatException('학습 기록 오류');
-        }
-        if (entry.key == 'active_timers' &&
-            (row['id'] != 1 ||
-                !['Running', 'Paused', 'Completed'].contains(row['state']) ||
-                row['state'] != 'Paused' && row['runningSince'] == null)) {
-          throw const FormatException('타이머 상태 오류');
-        }
-        if (entry.key == 'notifications' &&
-            ((row['taskId'] == null) == (row['companyId'] == null))) {
-          throw const FormatException('알림 연결 오류');
-        }
-      }
-    }
-    return tables;
-  }
-
-  Future<void> restore(String text) async {
-    final tables = validate(text);
-    await db.transaction(() async {
-      for (final name in backupFields.keys.toList().reversed) {
-        await db.customStatement('DELETE FROM $name');
-      }
-      for (final name in backupFields.keys) {
-        for (final value in tables[name] as List) {
-          final row = value as Map<String, dynamic>;
-          switch (name) {
-            case 'subjects':
-              await db.into(db.subjects).insert(Subject.fromJson(row));
-            case 'study_units':
-              await db.into(db.studyUnits).insert(StudyUnit.fromJson(row));
-            case 'companies':
-              await db.into(db.companies).insert(Company.fromJson(row));
-            case 'study_sessions':
-              await db
-                  .into(db.studySessions)
-                  .insert(StudySession.fromJson(row));
-            case 'application_events':
-              await db
-                  .into(db.applicationEvents)
-                  .insert(ApplicationEvent.fromJson(row));
-            case 'tasks':
-              await db.into(db.tasks).insert(Task.fromJson(row));
-            case 'notifications':
-              await db
-                  .into(db.notifications)
-                  .insert(Notification.fromJson(row));
-            case 'active_timers':
-              await db.into(db.activeTimers).insert(ActiveTimer.fromJson(row));
           }
         }
       }

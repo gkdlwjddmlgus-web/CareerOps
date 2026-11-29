@@ -94,23 +94,91 @@ Future<void> editTask(
   TaskRepository db, {
   Task? task,
   DateTime? initialDate,
-}) async {
-  final title = TextEditingController(text: task?.title);
-  var category = task?.category ?? 'GENERAL';
-  var priority = task?.priority ?? 1;
-  var date = task == null
-      ? (initialDate ?? DateTime.now())
-      : DateTime.parse(task.scheduledDate);
-  DateTime? due = task?.dueAt == null
-      ? null
-      : DateTime.parse(task!.dueAt!).toLocal();
+}) => showDialog<void>(
+  context: context,
+  barrierDismissible: false,
+  builder: (_) => _TaskEditor(db: db, task: task, initialDate: initialDate),
+);
+
+class _TaskEditor extends StatefulWidget {
+  const _TaskEditor({required this.db, this.task, this.initialDate});
+  final TaskRepository db;
+  final Task? task;
+  final DateTime? initialDate;
+
+  @override
+  State<_TaskEditor> createState() => _TaskEditorState();
+}
+
+class _TaskEditorState extends State<_TaskEditor> {
+  late final TextEditingController title;
+  late String category;
+  late int priority;
+  late DateTime date;
+  DateTime? due;
   final form = GlobalKey<FormState>();
-  var saving = false;
-  await showDialog<void>(
-    context: context,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
-        title: Text(task == null ? '할 일 추가' : '할 일 수정'),
+  bool saving = false;
+  String? message;
+
+  @override
+  void initState() {
+    super.initState();
+    final task = widget.task;
+    title = TextEditingController(text: task?.title);
+    category = task?.category ?? 'GENERAL';
+    priority = task?.priority ?? 1;
+    date = task == null
+        ? (widget.initialDate ?? DateTime.now())
+        : DateTime.parse(task.scheduledDate);
+    due = task?.dueAt == null
+        ? null
+        : DateTime.parse(task!.dueAt!).toLocal();
+  }
+
+  @override
+  void dispose() {
+    title.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (saving || !form.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      saving = true;
+      message = null;
+    });
+    try {
+      await widget.db.saveTask(
+        existing: widget.task,
+        title: title.text,
+        category: category,
+        date: dateKey(date),
+        due: due?.toUtc().toIso8601String(),
+        priority: priority,
+        subjectId: widget.task?.subjectId,
+        companyId: widget.task?.companyId,
+      );
+      if (!mounted) return;
+      if (ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
+        return;
+      }
+      setState(() => saving = false);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        saving = false;
+        message = '저장하지 못했습니다. 입력값을 확인하고 다시 시도하세요.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !saving,
+    child: AlertDialog(
+        title: Text(widget.task == null ? '할 일 추가' : '할 일 수정'),
         content: SingleChildScrollView(
           child: SizedBox(
             width: 400,
@@ -122,6 +190,7 @@ Future<void> editTask(
                 children: [
                   TextFormField(
                     controller: title,
+                    enabled: !saving,
                     maxLength: 200,
                     decoration: const InputDecoration(labelText: '제목'),
                     validator: (value) => value == null || value.trim().isEmpty
@@ -139,7 +208,7 @@ Future<void> editTask(
                           child: Text(entry.value),
                         ),
                     ],
-                    onChanged: (v) => setState(() => category = v!),
+                    onChanged: saving ? null : (v) => setState(() => category = v!),
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<int>(
@@ -149,27 +218,27 @@ Future<void> editTask(
                       for (var i = 0; i < 3; i++)
                         DropdownMenuItem(value: i, child: Text(priorities[i])),
                     ],
-                    onChanged: (v) => setState(() => priority = v!),
+                    onChanged: saving ? null : (v) => setState(() => priority = v!),
                   ),
                   TextButton(
-                    onPressed: () async {
+                    onPressed: saving ? null : () async {
                       final selected = await showDatePicker(
                         context: context,
                         initialDate: date,
                         firstDate: DateTime(2000),
-                        lastDate: DateTime(2100),
+                        lastDate: DateTime(2100, 12, 31),
                       );
-                      if (selected != null) setState(() => date = selected);
+                      if (selected != null && mounted) setState(() => date = selected);
                     },
                     child: Text('예정일 ${dateKey(date)}'),
                   ),
                   TextButton(
-                    onPressed: () async {
+                    onPressed: saving ? null : () async {
                       final day = await showDatePicker(
                         context: context,
                         initialDate: due ?? date,
                         firstDate: DateTime(2000),
-                        lastDate: DateTime(2100),
+                        lastDate: DateTime(2100, 12, 31),
                       );
                       if (day == null || !context.mounted) return;
                       final time = await showTimePicker(
@@ -178,7 +247,7 @@ Future<void> editTask(
                             ? const TimeOfDay(hour: 18, minute: 0)
                             : TimeOfDay.fromDateTime(due!),
                       );
-                      if (time != null) {
+                      if (time != null && mounted) {
                         setState(
                           () => due = DateTime(
                             day.year,
@@ -196,9 +265,10 @@ Future<void> editTask(
                           : '마감 ${dateKey(due!)} ${due!.hour}:${due!.minute.toString().padLeft(2, '0')}',
                     ),
                   ),
+                  if (message != null) Text(message!),
                   if (due != null)
                     TextButton(
-                      onPressed: () => setState(() => due = null),
+                      onPressed: saving ? null : () => setState(() => due = null),
                       child: const Text('마감 시각 해제'),
                     ),
                 ],
@@ -208,35 +278,14 @@ Future<void> editTask(
         ),
         actions: [
           TextButton(
-            onPressed: saving ? null : () => Navigator.pop(context),
+            onPressed: saving ? null : () => Navigator.of(context).pop(),
             child: const Text('취소'),
           ),
           FilledButton(
-            onPressed: saving
-                ? null
-                : () async {
-                    if (!form.currentState!.validate()) return;
-                    setState(() => saving = true);
-                    await perform(context, () async {
-                      await db.saveTask(
-                        existing: task,
-                        title: title.text,
-                        category: category,
-                        date: dateKey(date),
-                        due: due?.toUtc().toIso8601String(),
-                        priority: priority,
-                        subjectId: task?.subjectId,
-                        companyId: task?.companyId,
-                      );
-                      if (context.mounted) Navigator.pop(context);
-                    });
-                    if (context.mounted) setState(() => saving = false);
-                  },
+            onPressed: saving ? null : _save,
             child: const Text('저장'),
           ),
         ],
-      ),
     ),
   );
-  title.dispose();
 }

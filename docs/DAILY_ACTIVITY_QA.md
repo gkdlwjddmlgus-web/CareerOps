@@ -28,3 +28,8 @@ User owns physical Android QA and usability acceptance, only after verified QA A
 
 Production update test is distinct: only after original signer and backup verified.
 Do not claim a separate fresh QA install proves production update data preservation.
+
+## Physical QA incident BUG-001 (2026-11-29)
+- QA-01: user reported six checks passed; screenshot shows 4 existing, 1 conflict, 0 new, disabled save. Duplicate-prevention UI passed.
+- QA-02: user reported Flutter red error `_dependents.isEmpty` after saving edited title. Data persistence unknown. High severity, user QA blocked for edit.
+- Suspected lifecycle defect: controller disposed when dialog Future returns, before route transition is fully disposed; save also called setState after pop. Replace with state-owned controller and mounted checks, one successful pop, no post-pop state update. Widget regression test added; exact device assertion root cause requires reproduction/stack trace, not yet verified.

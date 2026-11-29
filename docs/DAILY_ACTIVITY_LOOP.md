@@ -1,0 +1,65 @@
+# Daily Activity Loop — Phase 0/1 prototype
+
+## Goal
+Reuse CareerOps tasks to receive a daily plan and eventually return completed
+and outstanding items. Keep the Android app offline-first, with no credentials,
+backend, ChatGPT conversation scraping, or paid API requirement.
+
+## Current branch scope
+- Version 1 JSON interchange contract and a standalone decoder with validation.
+- Unit test source; NOT RUN (Flutter/Dart SDK unavailable in this session).
+- No database schema change, no task mutations, no UI or release changes.
+- Base: develop at 72321ea. Existing v0.1 physical-device verification remains
+  a prerequisite for integrating into a release; Learning Hub remains separate.
+
+## Draft input format (synthetic example)
+```json
+{
+  "schemaVersion": 1,
+  "kind": "careerops.daily_plan",
+  "date": "2026-12-01",
+  "tasks": [
+    {
+      "externalId": "example-20261201-01",
+      "title": "예시 학습 작업",
+      "category": "STUDY",
+      "priority": 2,
+      "dueAt": "2026-12-01T18:00:00+09:00"
+    }
+  ]
+}
+```
+
+- date is the intended scheduled calendar date (Asia/Seoul for plan generation).
+- category matches existing GENERAL / STUDY / JOB. App development, business
+  and other categories currently map to GENERAL; no new categories yet.
+- priority 0/1/2 = low/normal/high. A dueAt may be null or omitted.
+- Deadline input accepts seconds and optional fractional seconds, Z or +09:00,
+  and is normalized to UTC. Unknown additional fields are ignored in v1.
+- externalId must be stable across revisions and unique in a payload.
+  Generate a new ID only for a genuinely new task; do not derive it from title.
+- Empty tasks is valid and never means delete previously stored tasks.
+- Decoder is all-or-nothing: malformed entries do not yield a partial plan.
+- The decoder has no access to device data or storage.
+
+## Next implementation gates
+1. Run dart format, flutter analyze, flutter test and existing baseline checks.
+2. Add paste/import preview and explicit confirmation from Home; no write on preview.
+3. Define persistent externalId-to-local task ID mapping, migration and backup support.
+   Import atomically in a transaction. Repeated plans must not create duplicates.
+   Preserve completion and manual edits; show conflicting revisions for review.
+   Missing incoming items must never trigger deletion. A failed import rolls back.
+4. Reuse task checkboxes and calendar. Add a completion export JSON containing
+   original externalId, local status, date and completion timestamp when known.
+   No automatic outbound upload or personal data in repository.
+5. Copy/export to ChatGPT manually in MVP. ChatGPT provides JSON alongside the
+   PDF; PDF remains human-readable. Fully automatic synchronization is not
+   implemented and requires separately verified transport, authorization and design.
+6. Physical-device validation, migration/backup/restore regression and signing
+   with the original private key before release. No merge/tag/release in Phase 0/1.
+
+## Acceptance checks (future integrated app)
+Valid, malformed, empty, duplicate, revised and overlapping plans; canceled
+preview; repeat import; local completion preservation; rollback; time zones;
+backup/restore; offline operation; export and reimport review. Do not mark any
+runtime test PASS until actually executed.

@@ -21,8 +21,8 @@ jobs:
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - run: flutter --version
       - run: flutter pub get
-      - name: Report resolved dependency lock
-        run: cat pubspec.lock
+      - name: Verify committed dependency lock
+        run: git diff --exit-code -- pubspec.lock
       - run: flutter analyze
       - run: flutter test
       - name: Restore dedicated QA signing key

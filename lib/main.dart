@@ -30,12 +30,9 @@ Future<void> main() async {
   } catch (error) {
     startupError = '$error';
   }
-  final container = ProviderContainer(
-    overrides: [notificationBackendProvider.overrideWithValue(backend)],
-  );
   const cloudUrl = String.fromEnvironment('CAREEROPS_CLOUD_URL');
   const cloudKey = String.fromEnvironment('CAREEROPS_CLOUD_KEY');
-  CloudInboxController? cloud;
+  SupabaseClient? cloudClient;
   if (cloudUrl.isNotEmpty && cloudKey.startsWith('sb_publishable_')) {
     try {
       await Supabase.initialize(
@@ -46,25 +43,34 @@ Future<void> main() async {
           detectSessionInUri: false,
         ),
       );
-      cloud = CloudInboxController(
-        Supabase.instance.client,
-        CloudInboxImporter(container.read(dailyPlanRepositoryProvider)),
-      );
+      cloudClient = Supabase.instance.client;
     } catch (_) {
       // Fail open for the local app, not for cloud access.
-      cloud = null;
+      cloudClient = null;
     }
   }
+  final client = cloudClient;
+  final container = ProviderContainer(
+    overrides: [
+      notificationBackendProvider.overrideWithValue(backend),
+      if (client != null)
+        cloudInboxProvider.overrideWith((ref) {
+          final controller = CloudInboxController(
+            client,
+            CloudInboxImporter(ref.watch(dailyPlanRepositoryProvider)),
+          );
+          ref.onDispose(controller.dispose);
+          return controller;
+        }),
+    ],
+  );
   final service = container.read(notificationServiceProvider);
   if (service is NotificationService) service.lastError.value = startupError;
   service.watch();
   runApp(
     UncontrolledProviderScope(
       container: container,
-      child: cloud == null ? const CareerOpsApp() : ProviderScope(
-        overrides: [cloudInboxProvider.overrideWithValue(cloud)],
-        child: const CareerOpsApp(),
-      ),
+      child: const CareerOpsApp(),
     ),
   );
   WidgetsBinding.instance.addPostFrameCallback((_) {

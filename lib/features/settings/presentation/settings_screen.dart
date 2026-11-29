@@ -87,8 +87,10 @@ class _SettingsState extends ConsumerState<SettingsScreen> {
                           )) {
                             return;
                           }
-                          await ref.read(cloudInboxProvider)?.pause();
-                          final safety = await backup.restore(text);
+                          final cloud = ref.read(cloudInboxProvider);
+                          final safety = cloud == null
+                              ? await backup.restore(text)
+                              : await cloud.withRestorePaused(() => backup.restore(text));
                           String? notificationError;
                           try {
                             await service.reconcile();
@@ -122,8 +124,12 @@ class _SettingsState extends ConsumerState<SettingsScreen> {
                               )) {
                             return;
                           }
-                          await ref.read(cloudInboxProvider)?.pause();
-                          await backup.restore(text);
+                          final cloud = ref.read(cloudInboxProvider);
+                          if (cloud == null) {
+                            await backup.restore(text);
+                          } else {
+                            await cloud.withRestorePaused(() => backup.restore(text));
+                          }
                           await service.reconcile();
                           if (mounted) {
                             setState(() => message = '직전 복원 전 데이터로 되돌렸습니다.');

@@ -33,3 +33,11 @@ Do not claim a separate fresh QA install proves production update data preservat
 - QA-01: user reported six checks passed; screenshot shows 4 existing, 1 conflict, 0 new, disabled save. Duplicate-prevention UI passed.
 - QA-02: user reported Flutter red error `_dependents.isEmpty` after saving edited title. Data persistence unknown. High severity, user QA blocked for edit.
 - Suspected lifecycle defect: controller disposed when dialog Future returns, before route transition is fully disposed; save also called setState after pop. Replace with state-owned controller and mounted checks, one successful pop, no post-pop state update. Widget regression test added; exact device assertion root cause requires reproduction/stack trace, not yet verified.
+
+## BUG-002: incompatible QA update signatures
+- Physical install refused when updating prior QA package. CI logs confirm same QA application ID and versionCode 1, but certificate digests differ (309ccadb1bc7… vs 272b3ee38821…).
+- Dedicated QA JKS only, never the production key. Repository secret CAREEROPS_QA_KEY_B64 is required for CI. Restore into runner temp with restricted permissions; verify pinned public certificate before build and on final APK. No ephemeral fallback; remove runner key after job. Do not publish or commit secret. Local debug builds outside CI may use different signing and must not be distributed as update candidates.
+- CI versionCode is workflow run number + 1; compare run numbers when installing. Reruns of a run retain its versionCode. Do not rename/recreate workflow or reset its version numbering without migration review.
+- Pinned QA certificate SHA-256: 891dcbbce711ce2a2b7e056e6edc31054ccd0cf13385d9ba99df587562ccd914.
+- Initial transition from the old ephemeral signing key still needs one QA-only backup/uninstall/reinstall/restore. Future fixed-key APKs should install as updates if the package and certificate match and versionCode does not decrease. Verify on device with two builds; do not claim update PASS until tested.
+- Secret registration requires repository owner action; automatic verification is pending until it is supplied. Do not alter main/develop or release signing.

@@ -8,6 +8,7 @@ plugins {
 
 val signingFile = file(System.getenv("CAREEROPS_KEY_PROPERTIES") ?: "../key.properties")
 val signingProperties = Properties()
+val qaKeyPath = System.getenv("CAREEROPS_QA_KEYSTORE")
 if (signingFile.exists()) signingFile.inputStream().use { signingProperties.load(it) }
 if (gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) } && !signingFile.exists()) {
     error("Set CAREEROPS_KEY_PROPERTIES to your private release signing properties file.")
@@ -40,6 +41,15 @@ android {
     }
 
     signingConfigs {
+        if (qaKeyPath != null) {
+            getByName("debug") {
+                storeFile = file(qaKeyPath)
+                storeType = "JKS"
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
         if (signingFile.exists()) {
             create("careeropsRelease") {
                 keyAlias = signingProperties.getProperty("keyAlias")

@@ -23,8 +23,25 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      - name: Restore dedicated QA signing key
+        shell: bash
+        env:
+          QA_KEY_B64: ${{ secrets.CAREEROPS_QA_KEY_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$QA_KEY_B64" ]; then
+            echo "::error::Configure the repository secret CAREEROPS_QA_KEY_B64. No ephemeral signing fallback is allowed."
+            exit 1
+          fi
+          umask 077
+          key="$RUNNER_TEMP/careerops-qa.jks"
+          printf '%s' "$QA_KEY_B64" | base64 --decode > "$key"
+          actual="$(keytool -exportcert -keystore "$key" -storepass android -alias androiddebugkey | sha256sum | cut -d ' ' -f 1)"
+          test "$actual" = "891dcbbce711ce2a2b7e056e6edc31054ccd0cf13385d9ba99df587562ccd914"
+          echo "CAREEROPS_QA_KEYSTORE=$key" >> "$GITHUB_ENV"
+          echo "QA_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))" >> "$GITHUB_ENV"
       - name: Build isolated QA APK
-        run: flutter build apk --debug
+        run: flutter build apk --debug --build-number "$QA_VERSION_CODE"
       - name: Verify APK and prepare handoff
         shell: bash
         run: |
@@ -32,8 +49,10 @@ jobs:
           apk=build/app/outputs/flutter-apk/app-debug.apk
           test -s "$apk"
           build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
-          "$build_tools/apksigner" verify --verbose --print-certs "$apk"
-          "$build_tools/aapt" dump badging "$apk" | grep -F "package: name='com.careerops.planner.qa'"
+          cert_log="$("$build_tools/apksigner" verify --verbose --print-certs "$apk")"
+          printf '%s\n' "$cert_log"
+          grep -F "certificate SHA-256 digest: 891dcbbce711ce2a2b7e056e6edc31054ccd0cf13385d9ba99df587562ccd914" <<< "$cert_log"
+          "$build_tools/aapt" dump badging "$apk" | grep -F "package: name='com.careerops.planner.qa' versionCode='$QA_VERSION_CODE'"
           mkdir -p qa-output
           cp "$apk" qa-output/CareerOps-QA.apk
           cp docs/DAILY_ACTIVITY_QA.md test/fixtures/daily_activity_qa_plan.json qa-output/
@@ -45,3 +64,6 @@ jobs:
           path: qa-output/
           if-no-files-found: error
           retention-days: 14
+      - name: Remove runner signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/careerops-qa.jks"

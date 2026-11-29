@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import 'cloud_inbox_card.dart';
 import '../../../core/widgets/common.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -38,6 +39,7 @@ class _SettingsState extends ConsumerState<SettingsScreen> {
               '기기 설정에 따라 라이트·다크 모드가 적용됩니다.\n데이터는 이 기기의 앱 전용 저장소에 보관됩니다. 앱 삭제 전 백업하세요.',
             ),
           ),
+          const CloudInboxCard(),
           SectionCard(
             title: '데이터 백업 및 복원',
             child: Column(
@@ -85,6 +87,7 @@ class _SettingsState extends ConsumerState<SettingsScreen> {
                           )) {
                             return;
                           }
+                          await ref.read(cloudInboxProvider)?.pause();
                           final safety = await backup.restore(text);
                           String? notificationError;
                           try {
@@ -119,6 +122,7 @@ class _SettingsState extends ConsumerState<SettingsScreen> {
                               )) {
                             return;
                           }
+                          await ref.read(cloudInboxProvider)?.pause();
                           await backup.restore(text);
                           await service.reconcile();
                           if (mounted) {

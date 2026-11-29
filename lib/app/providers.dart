@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/database/database.dart';
+import '../core/cloud/cloud_inbox_controller.dart';
 import '../features/tasks/domain/task_repository.dart' as tasks;
 import '../features/tasks/data/local_task_repository.dart';
 import '../features/study/domain/study_repository.dart' as study;
@@ -20,6 +21,9 @@ import '../features/daily_activity/data/local_daily_plan_repository.dart';
 final dailyPlanRepositoryProvider = Provider<DailyPlanRepository>(
   (ref) => LocalDailyPlanRepository(ref.watch(databaseProvider)),
 );
+
+// Optional QA cloud adapter. Local repositories stay the default.
+final cloudInboxProvider = Provider<CloudInboxController?>((ref) => null);
 
 // Composition root: presentation providers depend on contracts; only this file
 // selects local implementations. No network adapter is installed in v0.1.0.

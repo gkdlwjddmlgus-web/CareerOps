@@ -186,9 +186,17 @@ class BackupService {
   Future<void> restore(String text) async {
     final tables = validate(text);
     await db.transaction(() async {
-      for (final name in backupFields.keys.toList().reversed) {
-        await db.customStatement('DELETE FROM $name');
-      }
+      // Typed deletes notify live queries even when the backup contains no rows.
+      // Keep child-before-parent deletion order for foreign key safety.
+      await db.customStatement('DELETE FROM daily_plan_links');
+      await db.delete(db.activeTimers).go();
+      await db.delete(db.notifications).go();
+      await db.delete(db.tasks).go();
+      await db.delete(db.applicationEvents).go();
+      await db.delete(db.studySessions).go();
+      await db.delete(db.companies).go();
+      await db.delete(db.studyUnits).go();
+      await db.delete(db.subjects).go();
       for (final name in backupFields.keys) {
         for (final value in tables[name] as List) {
           final row = value as Map<String, dynamic>;

@@ -48,3 +48,11 @@ Do not claim a separate fresh QA install proves production update data preservat
 
 ## BUG-004: company editor fails during position input (2026-11-29)
 - User reported `_dependents.isEmpty` while entering job position, before pressing save, on the currently installed QA app. High severity; exact trigger and stack trace not available. Distinct from BUG-003 save-time failure. Company editor is already included in BUG-003 lifecycle refactor; do not claim BUG-004 fixed without physical retest. Add a widget regression for company name → position → region → position focus and text changes, no writes before save, and saved position. This simulates Flutter text input but not physical Android IME composition. CI verification and physical Android retest pending.
+
+## Physical QA update: fixed-key versionCode 7
+- User reported BUG-002 4/4 PASS (in-place update and task data retention), BUG-003 5/5 PASS (subject add/edit, unit and manual entry), BUG-004 5/5 PASS (company field entry, focus, save). Closed on QA device; no production update claim.
+- QA-07 final device checks: 10/11 PASS, large system font size unverified. Timer, study records, company status, calendar, reports, notifications, dark mode, keyboard, navigation and offline JSON exchange passed.
+
+## BUG-005: restore of pre-company backup leaves company visible
+- User reports schedule and study restore appear effective, but LifeMix remains visible after restoring a backup made before company registration. Expected full replacement. QA-05 original limited scope passed; extended company restore case FAIL, overall QA-05 reopened. Actual device DB vs stale display not yet verified.
+- Code inspection: raw customStatement DELETE for all tables does not announce changes to Drift query watchers; zero-row backup means no typed insert to trigger refresh. Replace managed-table deletes with typed Drift deletes inside same transaction and retain FK-safe ordering. SQL-only daily_plan_links remains raw, no schema changes. Add live company/event and task/subject empty-restore tests; verify both actual DB and streams, including populated company restore. Exact physical cause and new CI results pending.

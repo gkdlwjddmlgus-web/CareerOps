@@ -10,6 +10,7 @@ import '../features/reports/presentation/reports_screen.dart';
 import '../features/tasks/presentation/task_widgets.dart';
 import 'providers.dart';
 import '../features/daily_activity/presentation/daily_plan_screen.dart';
+import '../features/daily_activity/presentation/daily_result_screen.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -46,6 +47,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/daily-plan',
       builder: (context, state) => const DailyPlanScreen(),
+    ),
+    GoRoute(
+      path: '/daily-result',
+      builder: (context, state) => const DailyResultScreen(),
     ),
     GoRoute(
       path: '/settings',

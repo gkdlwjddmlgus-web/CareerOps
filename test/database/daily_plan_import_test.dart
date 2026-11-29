@@ -94,4 +94,34 @@ void main() {
     expect(await db.select(db.tasks).get(), isEmpty);
     expect(await db.customSelect('SELECT * FROM daily_plan_links').get(), isEmpty);
   });
+
+  test('result includes imported, manual, moved and deleted tasks', () async {
+    for (final id in ['done', 'moved', 'deleted', 'pending']) {
+      await repo.importConfirmed(await repo.preview(sample(id: id, title: id)));
+    }
+    final rows = {for (final row in await db.select(db.tasks).get()) row.title: row};
+    await db.completeTask(rows['done']!, true);
+    await db.moveTask(rows['moved']!, '2026-11-30');
+    await db.deleteTask(rows['deleted']!.id);
+    await db.saveTask(title: 'manual', category: 'GENERAL', date: '2026-11-29', priority: 1);
+    await db.saveTask(title: 'outside', category: 'GENERAL', date: '2026-12-10', priority: 1);
+    final result = await repo.exportResult('2026-11-29');
+    final byId = {for (final item in result.items) item.externalId: item};
+    expect(result.items, hasLength(5));
+    expect(byId['done']!.status, 'COMPLETED');
+    expect(byId['done']!.completedAt, isNotNull);
+    expect(byId['moved']!.status, 'DEFERRED');
+    expect(byId['moved']!.scheduledDate, '2026-11-30');
+    expect(byId['deleted']!.status, 'DELETED');
+    expect(byId['deleted']!.title, isNull);
+    expect(byId['pending']!.status, 'PENDING');
+    expect(byId[null]!.title, 'manual');
+    expect(result.toJson()['kind'], 'careerops.daily_result');
+    expect((await repo.exportResult('2026-11-30')).items.single.status, 'PENDING');
+  });
+
+  test('empty result and invalid dates', () async {
+    expect((await repo.exportResult('2026-11-29')).items, isEmpty);
+    await expectLater(repo.exportResult('2026-02-30'), throwsFormatException);
+  });
 }

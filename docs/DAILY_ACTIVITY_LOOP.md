@@ -71,3 +71,8 @@ runtime test PASS until actually executed.
 - Import uses a transaction and rechecks preview before insert. Only new IDs are written. Existing, differing and deleted tasks are skipped. Local completion and edits remain authoritative. Conflict resolution is manual in existing task editor; no remote overwrite. No heuristic title matching: legacy/manual tasks without IDs may resemble imported items.
 - JSON backup includes links. Schema-1 backups remain restorable with empty links; identity cannot be reconstructed from legacy data. Schema-2 backups must not be restored on v0.1. Schema 2 may conflict with the Learning Hub branch: reconcile migration numbering before merging.
 - Seven database test cases added; all Flutter execution, formatting, migration-from-real-v1 and device checks NOT RUN. No APK, no merge, no release. Export and automated sync remain future phases.
+
+## Phase 3/4 (unreleased)
+- Home links to result export. Date-scoped preview and explicit clipboard copy; no upload or API credentials. Export includes tasks from original plan date, current scheduled date, or completion date in KST. Manual tasks have null externalId, deleted imported tasks retain only original date/ID. Status is a current snapshot, not an event log. Future scheduled date relative to original selected date is DEFERRED if incomplete. Past-day uncompleted manual tasks moved away cannot be recovered from current state.
+- Added result and reconstructed v1 migration test sources; not run yet. Date filtering and snapshot semantics require runtime verification.
+- Debug APK uses .qa applicationId suffix, leaving the production install and signing key untouched. QA installation tests fresh data; real production upgrade with original signing key remains a separate gate.

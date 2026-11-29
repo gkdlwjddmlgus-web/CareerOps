@@ -78,4 +78,63 @@ class LocalDailyPlanRepository implements DailyPlanRepository {
     }
     return count;
   });
+
+  @override
+  Future<DailyResult> exportResult(String date) => db.transaction(() async {
+    // Reuse the input contract's calendar validation.
+    final parsed = DateTime.tryParse('${date}T00:00:00Z');
+    if (parsed == null || parsed.year < 2000 || parsed.year > 2100 ||
+        parsed.toIso8601String().substring(0, 10) != date) {
+      throw const FormatException('날짜가 올바르지 않습니다.');
+    }
+    final links = await db.customSelect(
+      'SELECT external_id, task_id, plan_date FROM daily_plan_links ORDER BY external_id',
+    ).get();
+    final rows = await db.select(db.tasks).get();
+    final byId = {for (final row in rows) row.id: row};
+    final linkedIds = <int>{};
+    final items = <DailyResultItem>[];
+    bool completedOn(Task row) {
+      final completed = row.completedAt;
+      if (completed == null) return false;
+      final time = DateTime.tryParse(completed);
+      return time != null &&
+          dateKey(time.toUtc().add(const Duration(hours: 9))) == date;
+    }
+    DailyResultItem fromTask(Task row, {String? externalId, String? original}) {
+      final status = row.isCompleted ? 'COMPLETED' :
+          row.scheduledDate.compareTo(date) > 0 && original == date ? 'DEFERRED' :
+          'PENDING';
+      return DailyResultItem(
+        externalId: externalId, originalPlanDate: original,
+        title: row.title, category: row.category, scheduledDate: row.scheduledDate,
+        dueAt: row.dueAt, priority: row.priority, completedAt: row.completedAt,
+        status: status,
+      );
+    }
+    for (final link in links) {
+      final id = link.readNullable<int>('task_id');
+      final external = link.read<String>('external_id');
+      final original = link.read<String>('plan_date');
+      if (id == null) {
+        if (original == date) items.add(DailyResultItem(
+          externalId: external, originalPlanDate: original, status: 'DELETED',
+        ));
+        continue;
+      }
+      linkedIds.add(id);
+      final row = byId[id];
+      if (row == null) throw StateError('계획 연결이 손상되었습니다.');
+      if (original == date || row.scheduledDate == date || completedOn(row)) {
+        items.add(fromTask(row, externalId: external, original: original));
+      }
+    }
+    for (final row in rows) {
+      if (linkedIds.contains(row.id)) continue;
+      if (row.scheduledDate == date || completedOn(row)) {
+        items.add(fromTask(row));
+      }
+    }
+    return DailyResult(date: date, generatedAt: utcNow(), items: items);
+  });
 }

@@ -40,6 +40,11 @@ class HomeScreen extends ConsumerWidget {
                 icon: const Icon(Icons.download),
                 label: const Text('일일 계획 가져오기'),
               ),
+              OutlinedButton.icon(
+                onPressed: () => context.push('/daily-result'),
+                icon: const Icon(Icons.upload),
+                label: const Text('활동 결과 내보내기'),
+              ),
               const SizedBox(height: 16),
               SectionCard(
                 title:

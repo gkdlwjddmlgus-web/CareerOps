@@ -50,6 +50,10 @@ android {
         }
     }
     buildTypes {
+        debug {
+            applicationIdSuffix = ".qa"
+            versionNameSuffix = "-qa"
+        }
         release {
             if (signingFile.exists()) signingConfig = signingConfigs.getByName("careeropsRelease")
         }

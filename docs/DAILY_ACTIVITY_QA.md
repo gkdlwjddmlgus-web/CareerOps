@@ -1,0 +1,30 @@
+# Daily Activity Loop QA handoff — BLOCKED until automatic gates pass
+
+Developer owns source, automated tests, CI logs, build and fixes.
+User owns physical Android QA and usability acceptance, only after verified QA APK delivery.
+
+## Automated gates
+- Dependency installation, Flutter analyze, full Flutter tests, Android debug APK build.
+- Confirm QA application ID com.careerops.planner.qa, APK signature and SHA-256.
+- No production key in GitHub or cloud CI. Do not uninstall the original app.
+- All new test sources initially NOT RUN; update actual status only from logs.
+- If a gate fails, return to developer. Do not request physical QA yet.
+
+## Physical QA (synthetic data only)
+1. Install separate QA APK, verify original app remains installed and unchanged.
+2. Open Home > 일일 계획 가져오기; paste fixture, preview, back out. No tasks added.
+3. Repeat preview and confirm, verify count/title/deadline in Home and calendar.
+4. Repeat import; no duplicates. Mark one completed; edit another; delete a third;
+   reimport same fixture. Completed and edits remain; deleted task not restored.
+5. Move incomplete item to next date; verify calendar and original-date export
+   marks DEFERRED. Export shows COMPLETED/PENDING/DEFERRED/DELETED as appropriate.
+6. Copy JSON and paste into ChatGPT; verify IDs/date/status and no automatic upload.
+7. Kill/reopen app; verify data persists. Save QA backup, restore and reimport.
+8. Invalid JSON, duplicate IDs and empty plans; no unexpected writes.
+9. Check dark mode, large text, keyboard, navigation, offline operation.
+10. Existing baseline: timer, learning, job tracking, calendar, reports, notification
+    permissions and backup. Use synthetic records.
+11. Report step, expected/actual, device OS, screenshot if useful; no personal data.
+
+Production update test is distinct: only after original signer and backup verified.
+Do not claim a separate fresh QA install proves production update data preservation.

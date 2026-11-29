@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "kind": "careerops.daily_plan",
+  "date": "2026-11-29",
+  "tasks": [
+    {
+      "externalId": "qa-done",
+      "title": "QA 완료 예시",
+      "category": "STUDY",
+      "priority": 2,
+      "dueAt": "2026-11-29T18:00:00+09:00"
+    },
+    {
+      "externalId": "qa-move",
+      "title": "QA 이월 예시",
+      "category": "JOB",
+      "priority": 1
+    },
+    {
+      "externalId": "qa-delete",
+      "title": "QA 삭제 예시",
+      "category": "GENERAL",
+      "priority": 0
+    },
+    {
+      "externalId": "qa-edit",
+      "title": "QA 수정 예시",
+      "category": "GENERAL",
+      "priority": 1
+    }
+  ]
+}

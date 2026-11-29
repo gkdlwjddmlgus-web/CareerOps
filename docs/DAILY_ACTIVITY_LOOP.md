@@ -63,3 +63,11 @@ Valid, malformed, empty, duplicate, revised and overlapping plans; canceled
 preview; repeat import; local completion preservation; rollback; time zones;
 backup/restore; offline operation; export and reimport review. Do not mark any
 runtime test PASS until actually executed.
+
+## Phase 2 implementation (unreleased)
+
+- Home entry point and a dedicated paste/preview/confirm screen implemented.
+- Schema 2 on this branch adds a SQL-only daily_plan_links table (global external ID, unique nullable task ID, original date). Existing generated Drift entities are unchanged. Foreign key SET NULL retains deletion tombstones.
+- Import uses a transaction and rechecks preview before insert. Only new IDs are written. Existing, differing and deleted tasks are skipped. Local completion and edits remain authoritative. Conflict resolution is manual in existing task editor; no remote overwrite. No heuristic title matching: legacy/manual tasks without IDs may resemble imported items.
+- JSON backup includes links. Schema-1 backups remain restorable with empty links; identity cannot be reconstructed from legacy data. Schema-2 backups must not be restored on v0.1. Schema 2 may conflict with the Learning Hub branch: reconcile migration numbering before merging.
+- Seven database test cases added; all Flutter execution, formatting, migration-from-real-v1 and device checks NOT RUN. No APK, no merge, no release. Export and automated sync remain future phases.

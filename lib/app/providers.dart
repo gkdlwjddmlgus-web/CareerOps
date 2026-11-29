@@ -14,6 +14,13 @@ import '../core/backup/local_backup_repository.dart';
 import '../core/notifications/notification_service.dart';
 import '../core/notifications/reminder_repository.dart';
 
+import '../features/daily_activity/domain/daily_plan_repository.dart';
+import '../features/daily_activity/data/local_daily_plan_repository.dart';
+
+final dailyPlanRepositoryProvider = Provider<DailyPlanRepository>(
+  (ref) => LocalDailyPlanRepository(ref.watch(databaseProvider)),
+);
+
 // Composition root: presentation providers depend on contracts; only this file
 // selects local implementations. No network adapter is installed in v0.1.0.
 final taskRepositoryProvider = Provider<tasks.TaskRepository>(

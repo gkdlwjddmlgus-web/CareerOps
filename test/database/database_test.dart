@@ -46,6 +46,6 @@ void main() {
       indexes.map((r) => r.read<String>('name')),
       contains('tasks_schedule'),
     );
-    expect(db.schemaVersion, 1);
+    expect(db.schemaVersion, 2);
   });
 }

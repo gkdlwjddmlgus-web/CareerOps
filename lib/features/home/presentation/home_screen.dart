@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
@@ -33,6 +34,11 @@ class HomeScreen extends ConsumerWidget {
                     editTask(context, ref.read(taskRepositoryProvider)),
                 icon: const Icon(Icons.add),
                 label: const Text('할 일 추가'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => context.push('/daily-plan'),
+                icon: const Icon(Icons.download),
+                label: const Text('일일 계획 가져오기'),
               ),
               const SizedBox(height: 16),
               SectionCard(

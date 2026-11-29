@@ -169,12 +169,22 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  // SQL-only mapping keeps existing generated Drift entities unchanged.
+  Future<void> createDailyPlanLinks() => customStatement('''
+    CREATE TABLE daily_plan_links (
+      external_id TEXT NOT NULL PRIMARY KEY CHECK(length(external_id) BETWEEN 1 AND 80),
+      task_id INTEGER UNIQUE REFERENCES tasks(id) ON DELETE SET NULL,
+      plan_date TEXT NOT NULL
+    )
+  ''');
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
+      await createDailyPlanLinks();
       await customStatement(
         'CREATE INDEX tasks_schedule ON tasks(scheduled_date, is_completed, priority, due_at)',
       );
@@ -187,6 +197,9 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         'CREATE INDEX events_company_time ON application_events(company_id, changed_at)',
       );
+    },
+    onUpgrade: (m, from, to) async {
+      if (from == 1 && to == 2) await createDailyPlanLinks();
     },
     beforeOpen: (_) async => customStatement('PRAGMA foreign_keys = ON'),
   );

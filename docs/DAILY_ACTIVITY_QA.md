@@ -41,3 +41,7 @@ Do not claim a separate fresh QA install proves production update data preservat
 - Pinned QA certificate SHA-256: 891dcbbce711ce2a2b7e056e6edc31054ccd0cf13385d9ba99df587562ccd914.
 - Initial transition from the old ephemeral signing key still needs one QA-only backup/uninstall/reinstall/restore. Future fixed-key APKs should install as updates if the package and certificate match and versionCode does not decrease. Verify on device with two builds; do not claim update PASS until tested.
 - Secret registration requires repository owner action; automatic verification is pending until it is supplied. Do not alter main/develop or release signing.
+
+## Physical QA update (2026-11-29)
+- QA-01 7/7, QA-02 5/5, QA-03 7/7, QA-04 user 6/6 and JSON cross-check pass (Nov 29 and Nov 30), QA-05 9/9, QA-06 8/8. Synthetic device data only. BUG-001 retest 6/6 PASS, closed on fixed-key QA build. Fixed-key fresh installation passed; BUG-002 update still pending.
+- BUG-003: QA-07 subject creation (api 디자인, defaults) shows red Flutter assertion _dependents.isEmpty; screenshot also shows subject row. Restart persistence not yet verified. High severity; QA-07 blocked. Same premature controller disposal pattern found in subject, unit, manual study record and company dialogs; exact assertion causality not proven. Move to dialog-owned controllers, guarded save and no post-pop setState. Regression tests for focused save/cancel added; CI and physical verification pending.

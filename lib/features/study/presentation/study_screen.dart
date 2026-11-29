@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/managed_editor.dart';
 import '../study_repository.dart';
 
 class StudyScreen extends ConsumerWidget {
@@ -215,13 +216,13 @@ Future<void> editSubject(
   StudyRepository service, {
   Subject? subject,
 }) async {
-  final name = TextEditingController(text: subject?.name),
-      description = TextEditingController(text: subject?.description),
-      target = TextEditingController(text: '${subject?.targetMinutes ?? 0}');
   final form = GlobalKey<FormState>();
-  await showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
+  await showManagedEditor(context, (editor) {
+    final context = editor.context;
+    final name = editor.controller('name', subject?.name);
+    final description = editor.controller('description', subject?.description);
+    final target = editor.controller('target', '${subject?.targetMinutes ?? 0}');
+    return AlertDialog(
       title: Text(subject == null ? '과목 추가' : '과목 수정'),
       content: SingleChildScrollView(
         child: Form(
@@ -254,31 +255,23 @@ Future<void> editSubject(
         ),
       ),
       actions: [
+        if (editor.message != null) Text(editor.message!),
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: editor.saving ? null : () => Navigator.pop(context),
           child: const Text('취소'),
         ),
         FilledButton(
-          onPressed: () async {
-            if (!form.currentState!.validate()) return;
-            await perform(context, () async {
-              await service.saveSubject(
-                existing: subject,
-                name: name.text,
-                description: description.text,
-                targetMinutes: int.parse(target.text),
-              );
-              if (context.mounted) Navigator.pop(context);
-            });
-          },
+          onPressed: editor.saving ? null : () => editor.save(form, () => service.saveSubject(
+            existing: subject,
+            name: name.text,
+            description: description.text,
+            targetMinutes: int.parse(target.text),
+          )),
           child: const Text('저장'),
         ),
       ],
-    ),
-  );
-  name.dispose();
-  description.dispose();
-  target.dispose();
+    );
+  });
 }
 
 Future<void> editUnit(
@@ -287,11 +280,11 @@ Future<void> editUnit(
   int subjectId, {
   StudyUnit? unit,
 }) async {
-  final title = TextEditingController(text: unit?.title);
   final form = GlobalKey<FormState>();
-  await showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
+  await showManagedEditor(context, (editor) {
+    final context = editor.context;
+    final title = editor.controller('title', unit?.title);
+    return AlertDialog(
       title: Text(unit == null ? '단원 추가' : '단원 수정'),
       content: Form(
         key: form,
@@ -304,24 +297,18 @@ Future<void> editUnit(
         ),
       ),
       actions: [
+        if (editor.message != null) Text(editor.message!),
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: editor.saving ? null : () => Navigator.pop(context),
           child: const Text('취소'),
         ),
         FilledButton(
-          onPressed: () async {
-            if (!form.currentState!.validate()) return;
-            await perform(context, () async {
-              await service.saveUnit(subjectId, title.text, existing: unit);
-              if (context.mounted) Navigator.pop(context);
-            });
-          },
+          onPressed: editor.saving ? null : () => editor.save(form, () => service.saveUnit(subjectId, title.text, existing: unit)),
           child: const Text('저장'),
         ),
       ],
-    ),
-  );
-  title.dispose();
+    );
+  });
 }
 
 Future<void> manualSession(
@@ -329,13 +316,13 @@ Future<void> manualSession(
   StudyRepository service,
   Subject subject,
 ) async {
-  final minutes = TextEditingController(), note = TextEditingController();
   var date = DateTime.now().subtract(const Duration(hours: 1));
   final form = GlobalKey<FormState>();
-  await showDialog<void>(
-    context: context,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
+  await showManagedEditor(context, (editor) {
+    final context = editor.context;
+    final minutes = editor.controller('minutes');
+    final note = editor.controller('note');
+    return AlertDialog(
         title: Text('${subject.name} 수동 기록'),
         content: SingleChildScrollView(
           child: Form(
@@ -372,7 +359,7 @@ Future<void> manualSession(
                       initialTime: TimeOfDay.fromDateTime(date),
                     );
                     if (time != null) {
-                      setState(
+                      editor.update(
                         () => date = DateTime(
                           day.year,
                           day.month,
@@ -390,29 +377,21 @@ Future<void> manualSession(
           ),
         ),
         actions: [
+        if (editor.message != null) Text(editor.message!),
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: editor.saving ? null : () => Navigator.pop(context),
             child: const Text('취소'),
           ),
           FilledButton(
-            onPressed: () async {
-              if (!form.currentState!.validate()) return;
-              await perform(context, () async {
-                await service.manual(
-                  subjectId: subject.id,
-                  startedAt: date,
-                  seconds: int.parse(minutes.text) * 60,
-                  note: note.text,
-                );
-                if (context.mounted) Navigator.pop(context);
-              });
-            },
+            onPressed: editor.saving ? null : () => editor.save(form, () => service.manual(
+              subjectId: subject.id,
+              startedAt: date,
+              seconds: int.parse(minutes.text) * 60,
+              note: note.text,
+            )),
             child: const Text('저장'),
           ),
         ],
-      ),
-    ),
-  );
-  minutes.dispose();
-  note.dispose();
+    );
+  });
 }

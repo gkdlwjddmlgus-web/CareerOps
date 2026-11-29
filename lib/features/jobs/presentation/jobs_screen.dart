@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/managed_editor.dart';
 import '../job_repository.dart';
 import '../../../core/notifications/reminder_dialog.dart';
 
@@ -121,19 +122,17 @@ Future<void> editCompany(
   JobRepository db, {
   Company? company,
 }) async {
-  final name = TextEditingController(text: company?.name),
-      position = TextEditingController(text: company?.position),
-      region = TextEditingController(text: company?.region),
-      url = TextEditingController(text: company?.jobUrl),
-      note = TextEditingController(text: company?.note);
   var status = company?.status ?? 'INTERESTED';
   String? deadline = company?.deadlineDate;
-  var saving = false;
   final form = GlobalKey<FormState>();
-  await showDialog<void>(
-    context: context,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
+  await showManagedEditor(context, (editor) {
+    final context = editor.context;
+    final name = editor.controller('name', company?.name);
+    final position = editor.controller('position', company?.position);
+    final region = editor.controller('region', company?.region);
+    final url = editor.controller('url', company?.jobUrl);
+    final note = editor.controller('note', company?.note);
+    return AlertDialog(
         title: Text(company == null ? '기업 추가' : '기업/상태 수정'),
         content: SingleChildScrollView(
           child: SizedBox(
@@ -186,7 +185,7 @@ Future<void> editCompany(
                           child: Text(entry.value),
                         ),
                     ],
-                    onChanged: (v) => setState(() => status = v!),
+                    onChanged: (v) => editor.update(() => status = v!),
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
@@ -204,13 +203,13 @@ Future<void> editCompany(
                         firstDate: DateTime(2000),
                         lastDate: DateTime(2100),
                       );
-                      if (day != null) setState(() => deadline = dateKey(day));
+                      if (day != null) editor.update(() => deadline = dateKey(day));
                     },
                     child: Text('지원 마감일 ${deadline ?? '설정'}'),
                   ),
                   if (deadline != null)
                     TextButton(
-                      onPressed: () => setState(() => deadline = null),
+                      onPressed: () => editor.update(() => deadline = null),
                       child: const Text('마감일 해제'),
                     ),
                   const Text('최초 지원일은 처음 “지원 완료”로 변경할 때 기록됩니다.'),
@@ -220,38 +219,25 @@ Future<void> editCompany(
           ),
         ),
         actions: [
+          if (editor.message != null) Text(editor.message!),
           TextButton(
-            onPressed: saving ? null : () => Navigator.pop(context),
+            onPressed: editor.saving ? null : () => Navigator.pop(context),
             child: const Text('취소'),
           ),
           FilledButton(
-            onPressed: saving
-                ? null
-                : () async {
-                    if (!form.currentState!.validate()) return;
-                    setState(() => saving = true);
-                    await perform(context, () async {
-                      await db.saveCompany(
-                        existing: company,
-                        name: name.text,
-                        position: position.text,
-                        region: region.text,
-                        url: url.text,
-                        status: status,
-                        note: note.text,
-                        deadline: deadline,
-                      );
-                      if (context.mounted) Navigator.pop(context);
-                    });
-                    if (context.mounted) setState(() => saving = false);
-                  },
+            onPressed: editor.saving ? null : () => editor.save(form, () => db.saveCompany(
+              existing: company,
+              name: name.text,
+              position: position.text,
+              region: region.text,
+              url: url.text,
+              status: status,
+              note: note.text,
+              deadline: deadline,
+            )),
             child: const Text('저장'),
           ),
         ],
-      ),
-    ),
-  );
-  for (final c in [name, position, region, url, note]) {
-    c.dispose();
-  }
+    );
+  });
 }

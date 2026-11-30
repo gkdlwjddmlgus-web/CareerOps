@@ -4,5 +4,5 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <application android:label="CareerOps QA" tools:replace="android:label" />
+    <application android:label="CareerOps QA" android:allowBackup="false" tools:replace="android:label,android:allowBackup" />
 </manifest>

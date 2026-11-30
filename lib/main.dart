@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/cloud/cloud_inbox_controller.dart';
 import 'core/cloud/cloud_inbox_importer.dart';
+import 'core/cloud/secure_cloud_session_storage.dart';
 
 import 'app/app.dart';
 import 'app/router.dart';
@@ -33,31 +36,38 @@ Future<void> main() async {
   const cloudUrl = String.fromEnvironment('CAREEROPS_CLOUD_URL');
   const cloudKey = String.fromEnvironment('CAREEROPS_CLOUD_KEY');
   SupabaseClient? cloudClient;
+  SecureCloudSessionStorage? cloudStorage;
   if (cloudUrl.isNotEmpty && cloudKey.startsWith('sb_publishable_')) {
     try {
+      final storage = SecureCloudSessionStorage(
+        AndroidCloudSessionVault('careerops.cloud.session.$cloudUrl'),
+      );
       await Supabase.initialize(
         url: cloudUrl,
         publishableKey: cloudKey,
-        authOptions: const FlutterAuthClientOptions(
-          localStorage: EmptyLocalStorage(),
+        authOptions: FlutterAuthClientOptions(
+          localStorage: storage,
           detectSessionInUri: false,
         ),
       );
       cloudClient = Supabase.instance.client;
+      cloudStorage = storage;
     } catch (_) {
       // Fail open for the local app, not for cloud access.
       cloudClient = null;
     }
   }
   final client = cloudClient;
+  final storage = cloudStorage;
   final container = ProviderContainer(
     overrides: [
       notificationBackendProvider.overrideWithValue(backend),
-      if (client != null)
+      if (client != null && storage != null)
         cloudInboxProvider.overrideWith((ref) {
           final controller = CloudInboxController(
             client,
             CloudInboxImporter(ref.watch(dailyPlanRepositoryProvider)),
+            storage,
           );
           ref.onDispose(controller.dispose);
           return controller;
@@ -75,6 +85,8 @@ Future<void> main() async {
   );
   WidgetsBinding.instance.addPostFrameCallback((_) {
     started = true;
+    final cloud = container.read(cloudInboxProvider);
+    if (cloud != null) unawaited(cloud.restoreSession());
     if (initialPayload != null) appRouter.go(initialPayload!);
   });
 }

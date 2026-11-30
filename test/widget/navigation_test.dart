@@ -1,4 +1,5 @@
 import 'package:careerops/app/app.dart';
+import 'package:careerops/app/router.dart';
 import 'package:careerops/app/providers.dart';
 import 'package:careerops/core/utils/dates.dart';
 import 'package:material_ui/material_ui.dart';
@@ -72,8 +73,9 @@ void main() {
     await tester.tap(find.text('일일 계획 가져오기'));
     await tester.pumpAndSettle();
     expect(find.text('계획 JSON'), findsOneWidget);
-    await tester.pageBack();
+    appRouter.pop();
     await tester.pumpAndSettle();
+    expect(find.text('설정'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('활동 결과 내보내기'),
       100,
@@ -82,9 +84,10 @@ void main() {
     await tester.tap(find.text('활동 결과 내보내기'));
     await tester.pumpAndSettle();
     expect(find.text('활동 결과 미리보기'), findsOneWidget);
-    await tester.pageBack();
+    appRouter.pop();
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    expect(find.text('설정'), findsOneWidget);
+    appRouter.pop();
     await tester.pumpAndSettle();
     expect(find.text('할 일 추가'), findsOneWidget);
     expect(find.text('일일 계획 가져오기'), findsNothing);

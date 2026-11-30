@@ -22,3 +22,5 @@ First login opts in on a personal QA device. Supabase SDK session is stored via 
 
 ## Home simplification (2026-11-30 KST)
 User requested removing the two manual exchange buttons from Home. Keep Add Task as the sole top-level action; move Daily Plan Import and Daily Result Export into Settings → External integration · Manual JSON. Preserve existing routes, codecs, data and backup behavior, including use without a cloud session. Outbound cloud sync is not yet implemented; manual result export remains necessary as fallback. Existing navigation widget test extended to verify both destinations, return to Home, and preserved completed task. New build must pass full CI before installation.
+
+- Home simplification CI run 46422514908 attempt 1: analyzer passed, 42 tests passed / 1 failed. Navigation test's WidgetTester.pageBack searched for a Cupertino back button not present in the Material UI route, then timed out. Replaced test-only back navigation with appRouter.pop and explicit Settings return assertions. UI and application data unchanged; rerun full CI.

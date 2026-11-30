@@ -35,6 +35,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('공유 일정'), findsOneWidget);
+    expect(find.text('할 일 추가'), findsOneWidget);
+    expect(find.text('일일 계획 가져오기'), findsNothing);
+    expect(find.text('활동 결과 내보내기'), findsNothing);
     await tester.tap(find.byType(Checkbox).first);
     await tester.pumpAndSettle();
     expect(tasks.rows.single.isCompleted, isTrue);
@@ -60,5 +63,32 @@ void main() {
     await tester.tap(find.byTooltip('설정'));
     await tester.pumpAndSettle();
     expect(find.text('설정'), findsOneWidget);
+    expect(find.text('외부 연동 · 수동 JSON'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('일일 계획 가져오기'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('일일 계획 가져오기'));
+    await tester.pumpAndSettle();
+    expect(find.text('계획 JSON'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('활동 결과 내보내기'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('활동 결과 내보내기'));
+    await tester.pumpAndSettle();
+    expect(find.text('활동 결과 미리보기'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('할 일 추가'), findsOneWidget);
+    expect(find.text('일일 계획 가져오기'), findsNothing);
+    expect(find.text('활동 결과 내보내기'), findsNothing);
+    expect(tasks.rows.single.isCompleted, isTrue);
   });
 }

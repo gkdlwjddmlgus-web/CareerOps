@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/providers.dart';
 import 'cloud_inbox_card.dart';
@@ -40,6 +41,28 @@ class _SettingsState extends ConsumerState<SettingsScreen> {
             ),
           ),
           const CloudInboxCard(),
+          SectionCard(
+            title: '외부 연동 · 수동 JSON',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  '클라우드 연결 없이도 일일 계획을 가져오거나 활동 결과를 ChatGPT에 전달할 수 있습니다. 전체 데이터 백업과는 별도 기능입니다.',
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: busy ? null : () => context.push('/daily-plan'),
+                  icon: const Icon(Icons.download),
+                  label: const Text('일일 계획 가져오기'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: busy ? null : () => context.push('/daily-result'),
+                  icon: const Icon(Icons.upload),
+                  label: const Text('활동 결과 내보내기'),
+                ),
+              ],
+            ),
+          ),
           SectionCard(
             title: '데이터 백업 및 복원',
             child: Column(

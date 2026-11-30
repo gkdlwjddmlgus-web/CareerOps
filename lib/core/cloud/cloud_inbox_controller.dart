@@ -13,7 +13,7 @@ class CloudInboxController with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _authSubscription = client.auth.onAuthStateChange.listen(
       _authChanged,
-      onError: (Object _, StackTrace __) {
+      onError: (Object _, StackTrace _) {
         if (!_disposed && active.value) {
           status.value = '인증 연결 오류 · 인터넷 연결을 확인하세요.';
         }
@@ -50,19 +50,24 @@ class CloudInboxController with WidgetsBindingObserver {
   }
 
   Future<void> _handleSignedOut() async {
+    _disconnecting = true;
     try {
       await pause();
       await storage.disableAndClear();
       if (!_disposed) status.value = '세션 종료 · 다시 로그인하세요.';
     } catch (_) {
       if (!_disposed) status.value = '세션 정리 실패 · 앱을 다시 시작하세요.';
+    } finally {
+      _disconnecting = false;
     }
   }
 
   /// Starts at application launch, not only when Settings is opened.
   Future<void> restoreSession() async {
     if (_disposed || _restoring || _connecting || _disconnecting ||
-        !storage.enabled || client.auth.currentSession == null) return;
+        !storage.enabled || client.auth.currentSession == null) {
+      return;
+    }
     try {
       active.value = true;
       if (_subscription == null) await _listen();
